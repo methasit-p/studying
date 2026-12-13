@@ -5,7 +5,7 @@ Two study tools, hosted with GitHub Pages at **https://methasit-p.github.io/stud
 | Path | What it is | Backend |
 |---|---|---|
 | `/` (`index.html`) | Study Timer: YPT-style subject timer with ranking | Its own Apps Script + Google Sheet |
-| `/hub/` | Study Hub: tasks and deadlines, Google Classroom sync, Drive folders, email reminders, Ramkhamhaeng course planner and GPA, reading timer, bookstore, PDF tools, study music | `apps-script/study-hub/Code.gs` |
+| `/hub/` | Study Hub: tasks and deadlines, Google Classroom sync, Drive folders, summaries (สรุป) for each subject and course, email reminders, Ramkhamhaeng course planner and GPA, reading timer, bookstore, PDF tools, study music | `apps-script/study-hub/Code.gs` |
 
 ## Study Hub setup
 
@@ -17,6 +17,16 @@ Study Hub's page runs on GitHub Pages. Your data stays in your Google account: t
 4. **Connect.** Open https://methasit-p.github.io/studying/hub/, paste the URL and the key, and press Connect. Each browser asks once.
 
 Optional: put the `/exec` URL in `hub/js/config.js` so you only paste the key on new devices. Never commit the key, because this repository is public.
+
+### Summaries (สรุป)
+
+Every subject page has a **Summaries** panel, and Ramkhamhaeng Hub has a **Summaries** tab with a list for each course. Add summary files from a computer or phone (up to 25 MB each), or add a link to a Drive file or any https page. Each summary can have a title and a short note.
+
+- Files for a subject go to a `Summaries` folder inside that subject's Drive folder.
+- Files for a Ramkhamhaeng course go to `Study Hub/Ramkhamhaeng summaries/<course code and name>`.
+- The list is kept in the `Summaries` sheet. Removing a summary keeps the file in Drive unless you tick the box to move it to the trash.
+
+This needs the updated `Code.gs`: copy it into Apps Script and deploy a new version (steps 1 and 3 above). Until then the panel shows a reminder.
 
 ### Security notes
 

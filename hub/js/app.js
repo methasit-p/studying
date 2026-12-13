@@ -368,6 +368,7 @@ function viewSubject() {
              ${f !== 'Done' ? `<button class="btn primary" data-act="task-new" data-subject="${s.id}" data-type="${TYPES.includes(f) ? f : 'Homework'}">${I.plus} Add task<\/button>` : ''}<\/div>`}
       <\/section>
       <aside>
+        ${summariesPanel('subject', s.id)}
         <div class="panel">
           <h3>Syllabus<\/h3><p class="sub">Saved in this subject\u2019s Drive folder.<\/p>
           ${s.syllabusUrl ? `<div class="syllabus-file">${I.folder}<a href="${esc(s.syllabusUrl)}" target="_blank" rel="noopener">${esc(s.syllabusName || 'Syllabus')}<\/a>
@@ -1113,11 +1114,11 @@ function binderTimer() {
 
 /* ---------- Page ---------- */
 function viewRu() {
-  const tabs = [['timer', 'Reading timer'], ['calendar', 'Reading calendar'], ['contents', 'Course contents'], ['planner', 'Course planner']];
+  const tabs = [['timer', 'Reading timer'], ['calendar', 'Reading calendar'], ['contents', 'Course contents'], ['summaries', 'Summaries'], ['planner', 'Course planner']];
   return `<div class="page-head ru-head"><div><h2>Ramkhamhaeng Hub <span class="ru-badge">Faculty of Law<\/span><\/h2>
-      <p>Time your reading, see it on a calendar, tick off each course's contents, and plan your courses semester by semester within the credit rules.<\/p><\/div><\/div>
+      <p>Time your reading, see it on a calendar, tick off each course's contents, keep your summaries, and plan your courses semester by semester within the credit rules.<\/p><\/div><\/div>
     <div class="ru-tabs">${tabs.map(t => `<button class="chip ${S.ru.tab === t[0] ? 'active' : ''}" data-act="ru-tab" data-tab="${t[0]}">${t[1]}<\/button>`).join('')}<\/div>
-    ${S.ru.tab === 'calendar' ? ruCalendar() : S.ru.tab === 'planner' ? ruPlanner() : S.ru.tab === 'contents' ? ruContents() : ruTimer()}`;
+    ${S.ru.tab === 'calendar' ? ruCalendar() : S.ru.tab === 'planner' ? ruPlanner() : S.ru.tab === 'contents' ? ruContents() : S.ru.tab === 'summaries' ? ruSummaries() : ruTimer()}`;
 }
 
 function courseOptions(selected) {
