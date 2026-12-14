@@ -14,7 +14,7 @@
 const APP_NAME = 'Study Hub';
 const TASK_TYPES = ['Homework', 'Project', 'Group Project'];
 const STATUSES = ['To do', 'In progress', 'Done', 'Dismissed'];
-const SCHEMA_VERSION = '9';
+const SCHEMA_VERSION = '10';
 const DT_FORMAT = "yyyy-MM-dd'T'HH:mm";
 
 const SHEETS = {
@@ -34,6 +34,7 @@ const SHEETS = {
                'courseCode', 'location', 'link', 'notes', 'addedAt', 'startedAt', 'finishedAt'],
   ClassroomFiles: ['id', 'linkId', 'courseId', 'courseName', 'source', 'postId', 'postTitle', 'sourceFileId',
                    'title', 'kind', 'copyId', 'copyUrl', 'status', 'note', 'copiedAt'],
+  Summaries:  ['id', 'scope', 'ref', 'title', 'note', 'kind', 'fileId', 'url', 'fileName', 'mimeType', 'size', 'addedAt'],
   Settings:   ['key', 'value']
 };
 
@@ -293,6 +294,7 @@ function getAppData() {
     playlists: getPlaylists_(),
     ru: getRu_(),
     books: new Table_('Books').rows,
+    summaries: getSummaries_(),
     classroomFiles: new Table_('ClassroomFiles').rows
       .sort(function (a, b) { return (b.copiedAt || '').localeCompare(a.copiedAt || ''); }).slice(0, 300)
   };
@@ -380,7 +382,9 @@ function deleteSubject(id) {
     tasks.removeWhere(function (r) { return r.subjectId === id; });
     links.removeWhere(function (r) { return r.subjectId === id; });
     subjects.removeWhere(function (r) { return r.id === id; });
-    [ms, tasks, links, subjects].forEach(function (x) { x.save(); });
+    const sums = new Table_('Summaries');
+    sums.removeWhere(function (r) { return r.scope === 'subject' && r.ref === id; });
+    [ms, tasks, links, subjects, sums].forEach(function (x) { x.save(); });
     return getAppData();
   });
 }
@@ -431,6 +435,127 @@ function uploadToSubjectFolder(subjectId, file) {
   const blob = Utilities.newBlob(Utilities.base64Decode(file.data), file.mimeType || 'application/octet-stream', file.name);
   const created = folder.createFile(blob);
   return { name: created.getName(), url: created.getUrl() };
+}
+
+/* ============================================================
+ *  SUMMARIES (สรุป): a list of summary files for each subject and each Ramkhamhaeng course
+ *  scope 'subject' -> ref is the subject id; files go to <subject folder>/Summaries
+ *  scope 'ru'      -> ref is the course code; files go to <Study Hub>/Ramkhamhaeng summaries/<code name>
+ * ============================================================ */
+
+function getSummaries_() {
+  return new Table_('Summaries').rows.sort(function (a, b) { return (b.addedAt || '').localeCompare(a.addedAt || ''); });
+}
+
+function childFolder_(parent, name, prefix) {
+  const it = parent.getFolders();
+  while (it.hasNext()) {
+    const f = it.next();
+    const n = f.getName();
+    if (n === name || (prefix && n.indexOf(prefix) === 0)) return f;
+  }
+  return parent.createFolder(name);
+}
+
+/** Checks scope/ref and returns { label, folder() } for where its summaries live. */
+function summaryTarget_(scope, ref) {
+  ref = String(ref || '').trim();
+  if (scope === 'subject') {
+    const s = new Table_('Subjects').byId(ref);
+    if (!s) throw new Error('Subject not found. Reload the page and try again.');
+    return {
+      ref: ref, label: s.name,
+      folder: function () {
+        if (s.folderId) {
+          try { const f = DriveApp.getFolderById(s.folderId); f.getName(); return childFolder_(f, 'Summaries'); } catch (e) { /* folder gone */ }
+        }
+        return childFolder_(childFolder_(getRootFolder_(), 'Summaries'), s.name);
+      }
+    };
+  }
+  if (scope === 'ru') {
+    const c = new Table_('RuCourses').rows.find(function (r) { return r.code === ref; });
+    if (!c) throw new Error('Course ' + ref + ' is not in your course list. Add it in the Course planner first.');
+    return {
+      ref: ref, label: c.code,
+      folder: function () {
+        const top = childFolder_(getRootFolder_(), 'Ramkhamhaeng summaries');
+        return childFolder_(top, (c.code + ' ' + (c.name || '')).trim().slice(0, 120), c.code + ' ');
+      }
+    };
+  }
+  throw new Error('Unknown summary type.');
+}
+
+function cleanTitle_(t, fallback) {
+  const s = String(t || '').trim().slice(0, 200);
+  return s || String(fallback || 'Summary').slice(0, 200);
+}
+
+/**
+ * input = { scope, ref, title?, note?, file?: { name, mimeType, data (base64) }, link?: 'https://...' }
+ * Saves an uploaded file into the subject's or course's summary folder, or records a link.
+ */
+function addSummary(input) {
+  input = input || {};
+  const target = summaryTarget_(input.scope, input.ref);
+  const row = { id: uid_(), scope: input.scope, ref: target.ref, note: String(input.note || '').trim().slice(0, 500), addedAt: nowStr_() };
+  if (input.file && input.file.data) {
+    const name = String(input.file.name || 'summary').slice(0, 200);
+    const blob = Utilities.newBlob(Utilities.base64Decode(input.file.data), input.file.mimeType || 'application/octet-stream', name);
+    const created = target.folder().createFile(blob);
+    Object.assign(row, {
+      kind: 'upload', fileId: created.getId(), url: created.getUrl(), fileName: created.getName(),
+      mimeType: created.getMimeType(), size: String(created.getSize()),
+      title: cleanTitle_(input.title, name.replace(/\.[^.]+$/, ''))
+    });
+  } else {
+    const link = String(input.link || '').trim();
+    if (!/^https:\/\/\S+$/i.test(link)) throw new Error('Choose a file, or paste a link that starts with https://');
+    Object.assign(row, { kind: 'link', url: link, fileName: '', mimeType: '' });
+    const id = /drive\.google\.com|docs\.google\.com/.test(link) ? fileIdFromInput_(link) : '';
+    if (id) {
+      try {
+        const f = DriveApp.getFileById(id);
+        Object.assign(row, { kind: 'drive', fileId: id, url: f.getUrl(), fileName: f.getName(), mimeType: f.getMimeType() });
+      } catch (e) { /* not a file we can open: keep it as a plain link */ }
+    }
+    row.title = cleanTitle_(input.title, row.fileName ? row.fileName.replace(/\.[^.]+$/, '') : link.replace(/^https:\/\/(www\.)?/i, '').split(/[/?#]/)[0]);
+  }
+  return withLock_(function () {
+    const t = new Table_('Summaries');
+    t.insert(row);
+    t.save();
+    return getSummaries_();
+  });
+}
+
+/** patch = { title, note } */
+function updateSummary(id, patch) {
+  patch = patch || {};
+  return withLock_(function () {
+    const t = new Table_('Summaries');
+    const row = t.byId(id);
+    if (!row) throw new Error('Could not find that summary. Reload the page and try again.');
+    t.update(id, { title: cleanTitle_(patch.title, row.title), note: String(patch.note || '').trim().slice(0, 500) });
+    t.save();
+    return getSummaries_();
+  });
+}
+
+/** Removes the summary from the list. Only a file Study Hub uploaded can be moved to the Drive trash, and only when asked. */
+function deleteSummary(id, trashFile) {
+  return withLock_(function () {
+    const t = new Table_('Summaries');
+    const row = t.byId(id);
+    if (!row) return getSummaries_();
+    if (trashFile && row.kind === 'upload' && row.fileId) {
+      try { DriveApp.getFileById(row.fileId).setTrashed(true); } catch (e) { /* already gone */ }
+    }
+    t.removeWhere(function (r) { return r.id === id; });
+    t.save();
+    return getSummaries_();
+  });
 }
 
 /* ============================================================
@@ -1939,7 +2064,8 @@ const API_FUNCTIONS = {
   ruTocSave: ruTocSave, ruTocSetDone: ruTocSetDone,
   saveBook: saveBook, setBookStatus: setBookStatus, deleteBook: deleteBook, searchBooks: searchBooks,
   copyClassroomFilesNow: copyClassroomFilesNow, saveFilesSettings: saveFilesSettings,
-  listToolFiles: listToolFiles, getToolFile: getToolFile, saveToolFile: saveToolFile
+  listToolFiles: listToolFiles, getToolFile: getToolFile, saveToolFile: saveToolFile,
+  addSummary: addSummary, updateSummary: updateSummary, deleteSummary: deleteSummary
 };
 
 function doPost(e) {

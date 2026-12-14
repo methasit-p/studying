@@ -845,3 +845,27 @@ kbd { font-family: inherit; font-size: 12px; border: 1px solid var(--rule); bord
   .te-tools { width: 100%; justify-content: flex-end; }
   .toc-list ul { margin-left: 14px; }
 }
+
+/* ---------- Summaries (สรุป) ---------- */
+.sum-th { font-family: var(--body); font-size: 14px; font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+.sum-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.sum-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.sum-item:last-child { border-bottom: 0; }
+.sum-kind { flex: none; min-width: 46px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 3px 6px; border-radius: 6px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); margin-top: 1px; }
+.sum-kind.k-pdf { color: var(--red); }
+.sum-kind.k-image, .sum-kind.k-video { color: var(--amber); }
+.sum-kind.k-doc, .sum-kind.k-link { color: var(--pen); }
+.sum-kind.k-sheet, .sum-kind.k-slides { color: var(--ok); }
+.sum-main { flex: 1; min-width: 0; }
+.sum-main a, .sum-main strong { display: block; font-weight: 700; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-main a:hover { color: var(--pen); text-decoration: underline; }
+.sum-note { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+.sum-meta { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.sum-actions { display: flex; gap: 2px; flex: none; }
+.sum-empty { margin: 0 0 12px; }
+.sum-drop strong svg { width: 15px; height: 15px; vertical-align: -2px; }
+.sum-panel .link-row .btn svg { width: 14px; height: 14px; }
+.sum-courses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sum-courses button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.sum-courses button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-courses button:hover, .sum-courses button.active { background: var(--paper); border-color: var(--rule); }
