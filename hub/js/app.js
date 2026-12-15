@@ -25,6 +25,7 @@ async function act(fn, args, okMsg, btn) {
     const res = await call(fn, ...args);
     if (res && res.subjects) S.data = res;
     else if (res && res.data) S.data = res.data;
+    if (res && (res.subjects || res.data) && shApi.keepData) shApi.keepData(S.data);
     render();
     if (okMsg) toast(typeof okMsg === 'function' ? okMsg(res) : okMsg);
     return res;
@@ -81,7 +82,7 @@ function dueItems() {
     if (d) out.push({ kind: 'task', task: t, title: t.title, date: d, color: colorOf(t.subjectId) });
     (t.milestones || []).forEach(m => {
       const md = pd(m.dueDate);
-      if (md && !m.done) out.push({ kind: 'mini', task: t, title: m.title, date: md, color: colorOf(t.subjectId), raw: m.dueDate });
+      if (md && !m.done) out.push({ kind: 'mini', task: t, mini: m, title: m.title, date: md, color: colorOf(t.subjectId), raw: m.dueDate });
     });
   });
   return out.sort((a, b) => a.date - b.date);
@@ -179,6 +180,8 @@ function render() {
     dashboard: viewDashboard,
     subject: viewSubject,
     tasks: viewAllTasks,
+    subjects: viewSubjects,
+    more: viewMore,
     classrooms: () => viewClassrooms() + (S.data.classrooms.length && S.data.classroomAvailable ? filesPanel() : ''),
     settings: viewSettings,
     music: viewMusic,
@@ -194,25 +197,18 @@ function render() {
   { const tip = document.getElementById('bookTip'); if (tip && S.view !== 'books') tip.classList.add('hidden'); }
   if (keep) { const el = document.getElementById(keep.id); if (el) { if (el.tagName !== 'SELECT') el.value = keep.v; el.focus(); } }
   markNowPlaying();
+  renderShell();
+  if (S.pendingQuickAdd) { S.pendingQuickAdd = false; setTimeout(() => quickAdd(), 0); }
 }
 
 function renderBinder() {
   const counts = {};
   S.data.tasks.filter(isOpen).forEach(t => { counts[t.subjectId] = (counts[t.subjectId] || 0) + 1; });
-  const nav = (v, icon, label) => `<button class="${S.view === v ? 'active' : ''}" data-act="go" data-view="${v}">${icon}<span>${label}<\/span><\/button>`;
   $('#binder').innerHTML = `
     <div class="brand"><div class="brand-mark">S<\/div><h1>Study Hub<\/h1><\/div>
     ${binderTimer()}
-    <nav class="nav">
-      ${nav('dashboard', I.home, 'This week')}
-      ${nav('tasks', I.list, 'All tasks')}
-      ${nav('classrooms', I.class, 'Google Classroom')}
-      ${nav('ru', I.scale, 'Ramkhamhaeng Hub')}
-      ${nav('books', I.book, 'Bookstore')}
-      ${nav('pdf', I.pdf, 'PDF tools')}
-      ${nav('music', I.music, 'Study music')}
-      ${nav('settings', I.gear, 'Email reminders')}
-    <\/nav>
+    <button class="btn primary add-task-side" data-act="quick-add">${I.plus} Add task<\/button>
+    <nav class="nav">${tabButtons('')}<\/nav>
     <div>
       <div class="side-label"><span>Subjects<\/span><\/div>
       <div class="tabs">
@@ -224,10 +220,7 @@ function renderBinder() {
     <\/div>
     <button class="add-subject" data-act="subject-new">+ Add subject<\/button>
     <div class="side-foot">
-      <a href="${esc(S.data.dbUrl)}" target="_blank" rel="noopener">Open database sheet<\/a><br>
-      <a href="${esc(S.data.rootFolderUrl)}" target="_blank" rel="noopener">Open Study Hub folder in Drive<\/a><br>
-      <a href="../">Study timer<\/a><br>
-      <button class="link-btn" data-act="api-disconnect">Disconnect this browser<\/button>
+      <a href="../">Study timer<\/a>
     <\/div>`;
 }
 
@@ -239,24 +232,54 @@ function emptyNoSubjects() {
   <\/div>`;
 }
 
-/* ---------- This week (dashboard) ---------- */
+/* ---------- Today (dashboard) ---------- */
+function agendaRow(it) {
+  const s = subj(it.task.subjectId);
+  const di = dueInfo(it.kind === 'mini' ? it.raw : it.task.deadline);
+  const check = it.kind === 'mini'
+    ? `<label class="check-wrap" title="Mark mini deadline as done"><input type="checkbox" class="mini-check" data-change="mini" data-id="${esc(it.mini.id)}" aria-label="Mark ${esc(it.title)} as done"><\/label>`
+    : `<button class="check" data-act="task-done" data-id="${it.task.id}" aria-label="Mark ${esc(it.title)} as done" title="Mark as done"><\/button>`;
+  return `<li class="ag2" style="--c:${esc(it.color)}" data-act="task-edit" data-id="${it.task.id}">
+    ${check}
+    <div class="ag-main"><div class="t">${esc(it.title)}<\/div><div class="m"><span class="dot"><\/span>${esc(s ? s.name : '')}${it.kind === 'mini' ? ', step of ' + esc(it.task.title) : ''}<\/div><\/div>
+    <p class="due due-${di.cls}"><span class="mark">${di.when}<\/span><br><span>${di.text}<\/span><\/p>
+  <\/li>`;
+}
+
 function viewDashboard() {
   const now = new Date();
   const items = dueItems();
   const overdue = items.filter(it => it.date < now);
   const upcoming = items.filter(it => it.date >= now);
-  const weekCount = upcoming.filter(it => dayDiff(it.date) < 7).length;
+  const today = upcoming.filter(it => dayDiff(it.date) === 0);
+  const tomorrow = upcoming.filter(it => dayDiff(it.date) === 1);
+  const week = upcoming.filter(it => dayDiff(it.date) > 1 && dayDiff(it.date) < 7);
+  const later = upcoming.filter(it => dayDiff(it.date) >= 7);
+  const summary = !S.data.subjects.length ? 'Welcome. Add your subjects to get started.'
+    : overdue.length + today.length ? [overdue.length ? overdue.length + ' overdue' : '', today.length ? today.length + ' due today' : ''].filter(Boolean).join(', ') + '.'
+    : week.length + tomorrow.length ? 'Nothing due today.' : 'Nothing due this week. Nice.';
   const head = `<div class="page-head">
-      <div><h2>${now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}<\/h2>
-      <p>${S.data.subjects.length ? (weekCount ? `${weekCount} deadline${weekCount > 1 ? 's' : ''} in the next 7 days across ${S.data.subjects.length} subject${S.data.subjects.length > 1 ? 's' : ''}.` : 'Nothing due in the next 7 days.') : 'Welcome. Set up your subjects to get started.'}<\/p><\/div>
+      <div><p class="eyebrow">${now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}<\/p><h2>Today<\/h2>
+      <p>${summary}<\/p><\/div>
       <div class="head-actions">
         ${S.data.classrooms.length ? `<button class="btn" data-act="sync">${I.sync} Sync Classroom<\/button>` : ''}
-        ${S.data.subjects.length ? `<button class="btn primary" data-act="task-new">${I.plus} Add task<\/button>` : ''}
       <\/div><\/div>`;
   if (!S.data.subjects.length) return head + emptyNoSubjects();
 
+  const group = (cls, title, list, empty) => list.length || empty ? `<section class="focus-group ${cls}">
+      <h3>${title} <span class="n">${list.length || ''}<\/span><\/h3>
+      ${list.length ? `<ul class="agenda">${list.map(agendaRow).join('')}<\/ul>` : `<p class="muted">${empty}<\/p>`}
+    <\/section>` : '';
+  const focus = `<div class="panel focus">
+      ${group('g-late', 'Overdue', overdue)}
+      ${group('g-today', 'Today', today, 'Nothing due today.')}
+      ${group('', 'Tomorrow', tomorrow)}
+      ${group('', 'Later this week', week)}
+      ${!overdue.length && !today.length && !tomorrow.length && !week.length ? '<p class="all-clear">All clear for the next 7 days. Tap + to add a task.<\/p>' : ''}
+    <\/div>`;
+
   const days = [...Array(7)].map((_, i) => { const d = sod(now); d.setDate(d.getDate() + i); return d; });
-  const week = `<div class="week">${days.map((d, i) => {
+  const strip = `<div class="week desk-only">${days.map((d, i) => {
     const list = upcoming.filter(it => dayDiff(it.date) === i);
     return `<div class="day ${i === 0 ? 'is-today' : ''}">
       <div class="day-head"><span class="dow">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short' })}<\/span><span class="dnum">${d.getDate()}<\/span><\/div>
@@ -264,38 +287,13 @@ function viewDashboard() {
     <\/div>`;
   }).join('')}<\/div>`;
 
-  const agendaRow = it => {
-    const s = subj(it.task.subjectId);
-    const di = dueInfo(it.kind === 'mini' ? it.raw : it.task.deadline);
-    return `<li style="--c:${esc(it.color)}" data-act="task-edit" data-id="${it.task.id}">
-      <span class="bar"><\/span>
-      <div><div class="t">${esc(it.title)}<\/div><div class="m">${esc(s ? s.name : '')}, ${it.kind === 'mini' ? 'mini deadline for ' + esc(it.task.title) : esc(it.task.type.toLowerCase())}<\/div><\/div>
-      <p class="due due-${di.cls}"><span class="mark">${di.when}<\/span><br><span>${di.text}<\/span><\/p>
-    <\/li>`;
-  };
-
-  const overdueBox = overdue.length ? `<div class="panel overdue-box" style="margin-top:20px">
-      <h3>Overdue (${overdue.length})<\/h3><p class="sub">Finish these or move their deadlines.<\/p>
-      <ul class="agenda">${overdue.map(agendaRow).join('')}<\/ul><\/div>` : '';
-
-  const next = upcoming.slice(0, 12);
   const noDeadline = S.data.tasks.filter(t => isOpen(t) && !t.deadline);
-  return head + week + overdueBox + `
-    <div class="grid-2" style="margin-top:20px">
-      <div class="panel"><h3>Next up<\/h3><p class="sub">Deadlines and mini deadlines in order.<\/p>
-        ${next.length ? `<ul class="agenda">${next.map(agendaRow).join('')}<\/ul>` : '<p class="muted">Nothing scheduled. Add a task with a deadline and it will show up here.<\/p>'}
-      <\/div>
-      <div>
-        <div class="panel"><h3>Subjects<\/h3><p class="sub">Open tasks per subject.<\/p>
-          <ul class="agenda">${S.data.subjects.map(s => {
-            const open = S.data.tasks.filter(t => t.subjectId === s.id && isOpen(t)).length;
-            return `<li style="--c:${esc(s.color)}" data-act="go" data-view="subject" data-id="${s.id}"><span class="bar"><\/span><div class="t">${esc(s.name)}<\/div><span class="muted">${open} open<\/span><\/li>`;
-          }).join('')}<\/ul>
-        <\/div>
-        ${noDeadline.length ? `<div class="panel"><h3>Without a deadline<\/h3><p class="sub">Give these a date so reminders can catch them.<\/p>
-          <ul class="agenda">${noDeadline.slice(0, 8).map(t => `<li style="--c:${esc(colorOf(t.subjectId))}" data-act="task-edit" data-id="${t.id}"><span class="bar"><\/span><div class="t">${esc(t.title)}<\/div><span class="muted">${esc(t.type)}<\/span><\/li>`).join('')}<\/ul><\/div>` : ''}
-      <\/div>
-    <\/div>`;
+  const extras = later.length || noDeadline.length ? `<div class="grid-2" style="margin-top:20px">
+      ${later.length ? `<div class="panel"><h3>Coming later<\/h3><p class="sub">More than a week away.<\/p><ul class="agenda">${later.slice(0, 8).map(agendaRow).join('')}<\/ul><\/div>` : ''}
+      ${noDeadline.length ? `<div class="panel"><h3>Without a deadline<\/h3><p class="sub">Give these a date so reminders can catch them.<\/p>
+        <ul class="agenda">${noDeadline.slice(0, 8).map(t => agendaRow({ kind: 'task', task: t, title: t.title, color: colorOf(t.subjectId) })).join('')}<\/ul><\/div>` : ''}
+    <\/div>` : '';
+  return head + focus + strip + extras;
 }
 
 /* ---------- Task card ---------- */

@@ -28,6 +28,14 @@ Every subject page has a **Summaries** panel, and Ramkhamhaeng Hub has a **Summa
 
 This needs the updated `Code.gs`: copy it into Apps Script and deploy a new version (steps 1 and 3 above). Until then the panel shows a reminder.
 
+### Use it as an app
+
+The layout is built for phones: a tab bar at the bottom (Today, Tasks, Subjects, More) and a **+** button for adding a task in a few taps. Nothing changes in Apps Script for this.
+
+- **Android APK**: download https://github.com/methasit-p/studying/releases/download/android-latest/study-hub.apk and open it to install. See `android-app/README.md`.
+- **Install from the browser** (any phone or computer): Android Chrome, menu then *Install app*; iPhone Safari, Share then *Add to Home Screen*; desktop Chrome or Edge, the install icon in the address bar.
+- Opened without internet, the app shows the tasks from the last time it loaded. Changes need internet.
+
 ### Security notes
 
 - With access set to *Anyone*, the Apps Script URL is reachable by anyone, but every request must carry the access key, and only the functions listed in `API_FUNCTIONS` can be called.
@@ -42,7 +50,10 @@ hub/index.html      page shell (was Index.html)
 hub/css/styles.css  was Styles.html
 hub/js/app.js       was App.html
 hub/js/app2.js      was App2.html
-hub/js/api.js       replaces google.script.run with fetch to the web app, plus the connect screen
+hub/js/api.js       replaces google.script.run with fetch to the web app, plus the connect screen and offline copy
+hub/js/shell.js     tab bar, Subjects and More pages, quick add, install and Android back button
+hub/manifest.webmanifest, hub/sw.js, hub/icons/   make the site installable and open offline
+android-app/        Android APK wrapper (Capacitor), built by .github/workflows/android-apk.yml
 hub/js/config.js    optional default web app URL
 apps-script/study-hub/Code.gs   backend with the JSON API (doPost) added
 ```

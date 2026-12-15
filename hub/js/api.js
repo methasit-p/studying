@@ -15,6 +15,11 @@
 
   function validUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\/?$/.test(String(u || '').trim()); }
 
+  // The last data loaded, so the installed app can still show your tasks without internet.
+  var CACHE = 'studyhub-lastdata';
+  function keepData(d) { try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), data: d })); } catch (e) { /* full or private mode */ } }
+  function savedData() { try { var c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.data) { c.data.__offline = true; c.data.__savedAt = c.at; return c.data; } } catch (e) { } return null; }
+
   function post(url, body) {
     return fetch(url, {
       method: 'POST',
@@ -22,7 +27,7 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
     }).catch(function () {
-      throw new Error('Could not reach your Apps Script. Check your internet connection, and that the web app is deployed with access set to Anyone.');
+      throw Object.assign(new Error('Could not reach your Apps Script. Check your internet connection, and that the web app is deployed with access set to Anyone.'), { network: true });
     }).then(function (res) { return res.text(); }).then(function (text) {
       try { return JSON.parse(text); } catch (e) {
         throw new Error('Apps Script answered with a web page instead of data. Deploy a new version with access set to Anyone, and use the URL that ends in /exec.');
@@ -37,8 +42,12 @@
     }
     var body = { fn: fn, args: args || [], key: conn.key };
     if (fn === 'getAppData') body.site = location.origin + location.pathname;
-    return post(conn.url, body).then(function (data) {
-      if (data.ok) return data.result;
+    return post(conn.url, body).catch(function (err) {
+      var saved = fn === 'getAppData' && err.network && savedData();
+      if (saved) return { ok: true, result: saved };
+      throw err;
+    }).then(function (data) {
+      if (data.ok) { if (fn === 'getAppData' && data.result && !data.result.__offline) keepData(data.result); return data.result; }
       if (data.code === 'auth' || data.code === 'nokey') {
         conn.key = ''; save(conn);
         showConnect(data.error);
@@ -96,7 +105,8 @@
   window.shApi = {
     call: call,
     configured: function () { return !!(conn.url && conn.key); },
+    keepData: keepData,
     showConnect: showConnect,
-    disconnect: function () { conn.key = ''; save(conn); location.reload(); }
+    disconnect: function () { conn.key = ''; save(conn); try { localStorage.removeItem(CACHE); } catch (e) { } location.reload(); }
   };
 })();
