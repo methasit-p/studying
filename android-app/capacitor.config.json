@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.methasitp.studyhub",
+  "appName": "Study Hub",
+  "webDir": "www",
+  "server": {
+    "url": "https://methasit-p.github.io/studying/hub/",
+    "androidScheme": "https",
+    "allowNavigation": ["methasit-p.github.io", "script.google.com", "script.googleusercontent.com"]
+  },
+  "android": {
+    "backgroundColor": "#F5F7FB"
+  }
+}

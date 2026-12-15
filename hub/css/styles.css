@@ -869,3 +869,125 @@ kbd { font-family: inherit; font-size: 12px; border: 1px solid var(--rule); bord
 .sum-courses button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 .sum-courses button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sum-courses button:hover, .sum-courses button.active { background: var(--paper); border-color: var(--rule); }
+
+/* ================= App shell (installable app, tab bar, quick add) ================= */
+.eyebrow { margin: 0 0 4px !important; font-size: 14px; font-weight: 700; color: var(--ink-3) !important; text-transform: none; }
+.add-task-side { margin-right: 18px; justify-content: center; padding: 11px 16px; }
+.add-task-side svg { width: 18px; height: 18px; }
+.nav button { padding: 11px 12px; font-size: 15.5px; }
+.nav svg { width: 20px; height: 20px; }
+
+/* Today */
+.focus { padding: 6px 18px; }
+.focus-group { padding: 12px 0 6px; border-bottom: 1px solid var(--rule); }
+.focus-group:last-of-type { border-bottom: 0; }
+.focus-group h3 { font-size: 15px; font-weight: 700; color: var(--ink-2); margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.focus-group .n { font-size: 12px; font-weight: 700; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; background: var(--paper); color: var(--ink-2); }
+.focus-group.g-late h3 { color: var(--red); }
+.focus-group.g-late .n { background: color-mix(in srgb, var(--red) 14%, var(--sheet)); color: var(--red); }
+.focus-group.g-today h3 { color: var(--ink); }
+.focus-group .muted { margin: 4px 0 8px; font-size: 14px; }
+.all-clear { margin: 14px 0; font-weight: 700; color: var(--ok); }
+.focus + .week { margin-top: 20px; }
+.agenda li.ag2 { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 56px; }
+.agenda li.ag2 .check { margin-top: 0; }
+.agenda li.ag2 .t { overflow-wrap: anywhere; }
+.agenda .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 0; }
+.check-wrap { display: grid; place-items: center; width: 24px; height: 24px; cursor: pointer; }
+.mini-check { width: 20px; height: 20px; margin: 0; accent-color: var(--ok); cursor: pointer; }
+
+/* Subjects page */
+.subj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.subj-card {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--sheet); border: 1px solid var(--rule); border-top: 6px solid var(--c); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow);
+}
+.subj-card:hover { border-color: var(--c); }
+.sc-name { font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.2; }
+.sc-count { font-size: 14px; color: var(--ink-2); }
+.sc-count b { font-size: 16px; color: var(--ink); }
+.sc-count em { font-style: normal; color: var(--red); font-weight: 700; margin-left: 6px; }
+.sc-next { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* More page */
+.more-list { padding: 4px 0; }
+.more-item {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 12px; align-items: center; width: 100%;
+  padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid var(--rule); text-align: left; cursor: pointer; color: var(--ink); text-decoration: none;
+}
+.more-item:last-child { border-bottom: 0; }
+.more-item:hover { background: var(--paper); }
+.more-item b { display: block; font-weight: 700; }
+.more-item small { display: block; font-size: 13px; color: var(--ink-3); }
+.more-item > svg { width: 18px; height: 18px; color: var(--ink-3); }
+.mi-ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--paper); color: var(--ink-2); }
+.mi-ic svg { width: 20px; height: 20px; }
+
+/* Quick add */
+.qa .input.big { font-size: 17px; padding: 12px 13px; }
+.qchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.qchip { cursor: pointer; }
+.qchip input { position: absolute; opacity: 0; pointer-events: none; }
+.qchip span { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--rule); background: var(--sheet); font-size: 14.5px; }
+.qchip[style] span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.qchip input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.qchip input:focus-visible + span { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+/* Floating add button and bottom tab bar: phones only */
+.fab {
+  position: fixed; right: 18px; bottom: calc(76px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px))); z-index: 34;
+  width: 58px; height: 58px; border-radius: 18px; border: 0; cursor: pointer;
+  background: var(--ink); color: var(--paper); box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .55);
+  display: none; place-items: center;
+}
+.fab svg { width: 26px; height: 26px; }
+.tabbar { display: none; }
+.offline-pill { display: none; margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--amber) 18%, var(--sheet)); color: var(--amber); }
+body.is-offline .offline-pill { display: inline-block; }
+
+@media (max-width: 860px) {
+  .binder { display: none; }
+  .mobile-bar { padding: 10px 14px; padding-top: calc(10px + max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px))); min-height: 52px; }
+  .mobile-bar .icon-btn { width: 40px; height: 40px; margin-left: -8px; }
+  .mobile-bar .icon-btn svg { width: 22px; height: 22px; }
+  .mobile-bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main { padding: 18px 14px calc(150px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px))); min-height: auto; }
+  .page-head { margin-bottom: 16px; }
+  .page-head h2 { font-size: 30px; }
+  .fab { display: grid; }
+  .fab.hidden { display: none !important; }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 36;
+    background: var(--sheet); border-top: 1px solid var(--rule); padding: 4px 6px calc(4px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)));
+  }
+  .tb {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; justify-content: center;
+    background: none; border: 0; cursor: pointer; color: var(--ink-3); font-size: 12px; font-weight: 700; border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tb svg { width: 24px; height: 24px; }
+  .tb.active { color: var(--ink); }
+  .tb.active svg { background: color-mix(in srgb, var(--pen) 16%, var(--sheet)); color: var(--pen); border-radius: 999px; padding: 3px 14px; width: 54px; height: 30px; }
+  .desk-only { display: none !important; }
+  .dock { bottom: calc(72px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px))); }
+  /* Bigger touch targets */
+  .btn { min-height: 44px; }
+  .btn.small { min-height: 36px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .check { width: 28px; height: 28px; }
+  .check-wrap { width: 28px; height: 28px; }
+  .mini-check { width: 22px; height: 22px; }
+  .input, select.input { min-height: 44px; font-size: 16px; } /* 16px stops iPhone zooming in on focus */
+  .filters select.input, .filters .input { flex: 1 1 140px; }
+  .agenda li.ag2 .due { font-size: 13px; }
+  .agenda li.ag2 .due br, .agenda li.ag2 .due .mark { display: none; }
+  .subj-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sc-name { font-size: 17px; }
+  /* Dialogs become bottom sheets */
+  dialog, dialog.book-dlg, dialog.te-dlg { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 92vh; padding-bottom: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)); }
+  dialog[open] { animation: sheet .22s ease-out; }
+  .dlg-body { max-height: calc(92vh - 150px); }
+}
+@media (max-width: 380px) { .subj-grid { grid-template-columns: 1fr; } }
+@keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
+@media (display-mode: standalone) { body { overscroll-behavior-y: none; } }

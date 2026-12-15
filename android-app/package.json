@@ -1,0 +1,16 @@
+{
+  "name": "study-hub-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android (APK) wrapper for Study Hub. It opens the live site, so web updates reach the app without a new APK.",
+  "scripts": {
+    "add-android": "cap add android",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  }
+}

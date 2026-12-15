@@ -676,7 +676,7 @@ function subjectDialog(id) {
 function taskDialog(id, preset) {
   preset = preset || {};
   const t = id ? S.data.tasks.find(x => x.id === id) : null;
-  const v = t || { type: preset.type || 'Homework', subjectId: preset.subjectId || S.subjectId || (S.data.subjects[0] || {}).id, status: 'To do', priority: 'Normal', milestones: [] };
+  const v = t || { type: preset.type || 'Homework', title: preset.title || '', deadline: preset.deadline || '', subjectId: preset.subjectId || S.subjectId || (S.data.subjects[0] || {}).id, status: 'To do', priority: 'Normal', milestones: [] };
   const fromClass = t && t.source === 'classroom';
   const miniRow = m => `<div class="mini-edit" data-mid="${esc(m.id || '')}" data-done="${m.done ? 1 : 0}">
       <input class="input mt" placeholder="e.g. Finish outline" value="${esc(m.title || '')}">
@@ -1063,7 +1063,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'mxNewName') { e.preventDefault(); const b = $('[data-act=music-new]'); if (b) b.click(); }
 });
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDialog(); });
-$('#menuBtn').onclick = () => $('#binder').classList.toggle('open');
+if ($('#menuBtn')) $('#menuBtn').onclick = () => $('#binder').classList.toggle('open');
 
 /* ================= Boot ================= */
 if (!shApi.configured()) shApi.showConnect();
@@ -1071,6 +1071,7 @@ else call('getAppData')
   .then(d => {
     if (!d) throw new Error('The server sent back no data. Run setup in the Apps Script editor, then reload.');
     S.data = d; render();
+    if (d.__offline) toast('You are offline. Showing what was saved ' + (d.__savedAt ? new Date(d.__savedAt).toLocaleString() : 'last time') + '. Changes need internet.');
   })
   .catch(e => {
     if (document.getElementById('connectForm')) return;   // a wrong key already opened the connect screen
