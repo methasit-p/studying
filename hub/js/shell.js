@@ -9,7 +9,7 @@
 window.__shShell = true;
 
 /* Which of the 4 groups a page belongs to. */
-const TOOL_VIEWS = ['classrooms', 'ru', 'books', 'pdf', 'music', 'settings', 'more'];
+const TOOL_VIEWS = ['classrooms', 'ru', 'books', 'pdf', 'papers', 'music', 'settings', 'more'];
 function tabOf(view) {
   if (view === 'dashboard') return 'dashboard';
   if (view === 'tasks') return 'tasks';
@@ -33,10 +33,10 @@ function renderShell() {
   const bar = document.getElementById('tabbar');
   if (bar) bar.innerHTML = S.data ? tabButtons('tb') : '';
   const fab = document.getElementById('fab');
-  if (fab) fab.classList.toggle('hidden', !(S.data && S.data.subjects.length) || ['music', 'pdf', 'books', 'ru', 'settings'].indexOf(S.view) > -1);
+  if (fab) fab.classList.toggle('hidden', !(S.data && S.data.subjects.length) || ['music', 'pdf', 'papers', 'books', 'ru', 'settings'].indexOf(S.view) > -1);
   const title = document.getElementById('mbTitle');
   if (title) title.textContent = S.view === 'subject' && subj(S.subjectId) ? subj(S.subjectId).name
-    : ({ classrooms: 'Google Classroom', ru: 'Ramkhamhaeng Hub', books: 'Bookstore', pdf: 'PDF tools', music: 'Study music', settings: 'Email reminders' })[S.view] || 'Study Hub';
+    : ({ classrooms: 'Google Classroom', ru: 'Ramkhamhaeng Hub', books: 'Bookstore', pdf: 'PDF tools', papers: 'Research papers', music: 'Study music', settings: 'Email reminders' })[S.view] || 'Study Hub';
   const back = document.getElementById('mbBack');
   if (back) {
     const parent = S.view === 'subject' ? 'subjects' : TOOL_VIEWS.indexOf(S.view) > -1 && S.view !== 'more' ? 'more' : '';
@@ -71,6 +71,7 @@ function viewMore() {
       ${item('classrooms', I.class, 'Google Classroom', 'Matched classes and copied files')}
       ${item('ru', I.scale, 'Ramkhamhaeng Hub', 'Courses, planner and exams')}
       ${item('books', I.book, 'Bookstore', 'Your books')}
+      ${item('papers', I.list, 'Research papers', 'Search, open and keep notes on papers')}
       ${item('pdf', I.pdf, 'PDF tools', 'Merge, split and more')}
       ${item('music', I.music, 'Study music', 'Playlists while you study')}
       ${item('settings', I.gear, 'Email reminders', 'When reminder emails are sent')}
