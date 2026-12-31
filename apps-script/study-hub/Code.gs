@@ -14,7 +14,7 @@
 const APP_NAME = 'Study Hub';
 const TASK_TYPES = ['Homework', 'Project', 'Group Project'];
 const STATUSES = ['To do', 'In progress', 'Done', 'Dismissed'];
-const SCHEMA_VERSION = '10';
+const SCHEMA_VERSION = '11';
 const DT_FORMAT = "yyyy-MM-dd'T'HH:mm";
 
 const SHEETS = {
@@ -35,6 +35,8 @@ const SHEETS = {
   ClassroomFiles: ['id', 'linkId', 'courseId', 'courseName', 'source', 'postId', 'postTitle', 'sourceFileId',
                    'title', 'kind', 'copyId', 'copyUrl', 'status', 'note', 'copiedAt'],
   Summaries:  ['id', 'scope', 'ref', 'title', 'note', 'kind', 'fileId', 'url', 'fileName', 'mimeType', 'size', 'addedAt'],
+  Papers:     ['id', 'category', 'categoryLabel', 'type', 'title', 'authors', 'year', 'venue', 'doi', 'url', 'abstractUrl',
+               'access', 'fullTextUrl', 'license', 'summary', 'status', 'starred', 'note', 'updatedAt'],
   Settings:   ['key', 'value']
 };
 
@@ -295,6 +297,7 @@ function getAppData() {
     ru: getRu_(),
     books: new Table_('Books').rows,
     summaries: getSummaries_(),
+    papers: new Table_('Papers').rows,
     classroomFiles: new Table_('ClassroomFiles').rows
       .sort(function (a, b) { return (b.copiedAt || '').localeCompare(a.copiedAt || ''); }).slice(0, 300)
   };
@@ -2040,6 +2043,69 @@ function saveToolFile(file) {
 }
 
 /* ============================================================
+ *  RESEARCH PAPERS: a reading list loaded from a JSON file in Drive
+ * ============================================================ */
+
+const PAPERS_FILE = 'research-papers.json';
+const PAPER_STATUSES = ['', 'reading', 'read'];
+
+/**
+ * Reads research-papers.json (a list of papers) from My Drive or the Study Hub folder into the Papers sheet.
+ * If both have one, the newest is used.
+ * Papers already there are updated by id and keep their status, star and note. None are removed.
+ */
+function importPapers() {
+  let file = null;
+  [DriveApp.getRootFolder(), getRootFolder_()].forEach(function (folder) {
+    const files = folder.getFilesByName(PAPERS_FILE);
+    while (files.hasNext()) {
+      const f = files.next();
+      if (!f.isTrashed() && (!file || f.getLastUpdated() > file.getLastUpdated())) file = f;
+    }
+  });
+  if (!file) throw new Error('Put the file ' + PAPERS_FILE + ' in My Drive, then try again.');
+  let list;
+  try { list = JSON.parse(file.getBlob().getDataAsString('UTF-8')); } catch (e) { list = null; }
+  if (list && Array.isArray(list.papers)) list = list.papers;
+  if (!Array.isArray(list)) throw new Error(PAPERS_FILE + ' could not be read. It should be a JSON list of papers.');
+  const text = function (v) { return String(v == null ? '' : v).slice(0, 5000); };
+  return withLock_(function () {
+    const t = new Table_('Papers');
+    list.forEach(function (p) {
+      if (!p || !p.id || !p.title) return;
+      const row = {
+        category: text(p.category), categoryLabel: text(p.category_th || p.category), type: text(p.type), title: text(p.title),
+        authors: text(Array.isArray(p.authors) ? p.authors.join('; ') : p.authors), year: text(p.year), venue: text(p.venue),
+        doi: text(p.doi), url: text(p.url), abstractUrl: text(p.abstract_url), access: text(p.full_text_status),
+        fullTextUrl: text(p.full_text_url), license: text(p.license), summary: text(p.summary_th)
+      };
+      const id = text(p.id);
+      if (t.byId(id)) t.update(id, row); else t.insert(Object.assign({ id: id }, row));
+    });
+    t.save();
+    return t.rows;
+  });
+}
+
+/** Saves what you add to a paper: status, star and note. */
+function setPaper(id, input) {
+  input = input || {};
+  const patch = { updatedAt: nowStr_() };
+  if (input.status !== undefined) {
+    if (PAPER_STATUSES.indexOf(input.status) < 0) throw new Error('Unknown reading status.');
+    patch.status = input.status;
+  }
+  if (input.starred !== undefined) patch.starred = input.starred === 'TRUE' ? 'TRUE' : '';
+  if (input.note !== undefined) patch.note = String(input.note).slice(0, 5000);
+  return withLock_(function () {
+    const t = new Table_('Papers');
+    const row = t.update(id, patch);
+    t.save();
+    return row;
+  });
+}
+
+/* ============================================================
  *  JSON API for the GitHub Pages site
  *  The page sends POST { fn, args, key } as text/plain and gets back
  *  { ok: true, result } or { ok: false, error, code }.
@@ -2065,7 +2131,8 @@ const API_FUNCTIONS = {
   saveBook: saveBook, setBookStatus: setBookStatus, deleteBook: deleteBook, searchBooks: searchBooks,
   copyClassroomFilesNow: copyClassroomFilesNow, saveFilesSettings: saveFilesSettings,
   listToolFiles: listToolFiles, getToolFile: getToolFile, saveToolFile: saveToolFile,
-  addSummary: addSummary, updateSummary: updateSummary, deleteSummary: deleteSummary
+  addSummary: addSummary, updateSummary: updateSummary, deleteSummary: deleteSummary,
+  importPapers: importPapers, setPaper: setPaper
 };
 
 function doPost(e) {

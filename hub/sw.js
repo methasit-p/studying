@@ -5,10 +5,10 @@
  * the last loaded data is kept by js/api.js instead.
  * Bump VERSION when the list of files changes.
  */
-var VERSION = 'studyhub-v1';
+var VERSION = 'studyhub-v2';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
-  'js/config.js', 'js/api.js', 'js/app.js', 'js/contents.js', 'js/summaries.js', 'js/app2.js', 'js/shell.js',
+  'js/config.js', 'js/api.js', 'js/app.js', 'js/contents.js', 'js/summaries.js', 'js/papers.js', 'js/app2.js', 'js/shell.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 

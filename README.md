@@ -5,7 +5,7 @@ Two study tools, hosted with GitHub Pages at **https://methasit-p.github.io/stud
 | Path | What it is | Backend |
 |---|---|---|
 | `/` (`index.html`) | Study Timer: YPT-style subject timer with ranking | Its own Apps Script + Google Sheet |
-| `/hub/` | Study Hub: tasks and deadlines, Google Classroom sync, Drive folders, summaries (สรุป) for each subject and course, email reminders, Ramkhamhaeng course planner and GPA, reading timer, bookstore, PDF tools, study music | `apps-script/study-hub/Code.gs` |
+| `/hub/` | Study Hub: tasks and deadlines, Google Classroom sync, Drive folders, summaries (สรุป) for each subject and course, email reminders, Ramkhamhaeng course planner and GPA, reading timer, bookstore, research papers, PDF tools, study music | `apps-script/study-hub/Code.gs` |
 
 ## Study Hub setup
 
@@ -27,6 +27,16 @@ Every subject page has a **Summaries** panel, and Ramkhamhaeng Hub has a **Summa
 - The list is kept in the `Summaries` sheet. Removing a summary keeps the file in Drive unless you tick the box to move it to the trash.
 
 This needs the updated `Code.gs`: copy it into Apps Script and deploy a new version (steps 1 and 3 above). Until then the panel shows a reminder.
+
+### Research papers
+
+**More > Research papers** is a reading list: search and filter papers, open the full text, and keep a status, star and note for each one.
+
+- The list is private, so it is not in this repository. Put a file named `research-papers.json` in My Drive (or in your Study Hub folder, if that folder is not shared), then press **Load papers from Drive**. The papers are kept in the `Papers` sheet.
+- The file is a JSON list, or an object with the list under `papers`. Each paper needs `id` and `title`, and can have `category`, `category_th`, `type`, `authors`, `year`, `venue`, `doi`, `url`, `abstract_url`, `full_text_status` (`open`, `closed` or `unknown`), `full_text_url`, `license` and `summary_th`.
+- **Reload list** reads the file again. It updates papers by `id`, adds new ones, and keeps your status, stars and notes.
+
+This also needs the updated `Code.gs` (steps 1 and 3 above).
 
 ### Use it as an app
 
@@ -51,6 +61,7 @@ hub/css/styles.css  was Styles.html
 hub/js/app.js       was App.html
 hub/js/app2.js      was App2.html
 hub/js/api.js       replaces google.script.run with fetch to the web app, plus the connect screen and offline copy
+hub/js/papers.js    research papers page
 hub/js/shell.js     tab bar, Subjects and More pages, quick add, install and Android back button
 hub/manifest.webmanifest, hub/sw.js, hub/icons/   make the site installable and open offline
 android-app/        Android APK wrapper (Capacitor), built by .github/workflows/android-apk.yml

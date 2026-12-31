@@ -187,6 +187,7 @@ function render() {
     music: viewMusic,
     books: viewBooks,
     pdf: viewPdf,
+    papers: viewPapers,
     ru: viewRu
   }[S.view]();
   if (S.view === 'subject') wireDrop();
