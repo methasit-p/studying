@@ -6,7 +6,7 @@ window.addEventListener('error', function (e) {
   if (m && !(window.S && S.data)) m.innerHTML = '<div class="panel empty-state"><h3>Study Hub hit an error<\/h3><p>' + String(e.message).replace(/[<]/g, '&' + 'lt;') + ' (line ' + e.lineno + ')<\/p><\/div>';
 });
 setTimeout(function () {
-  if (!(window.S && S.data) && window.shApi && shApi.configured() && !document.getElementById('connectForm')) document.getElementById('main').innerHTML = '<div class="panel empty-state"><h3>Still waiting for your data<\/h3><p>Open Executions in the Apps Script editor to see what went wrong, then reload this page.<\/p><p><button class="btn" onclick="shApi.showConnect()">Check the connection<\/button><\/p><\/div>';
+  if (!S.data && !S.retrying && window.shApi && shApi.configured() && !document.getElementById('connectForm')) document.getElementById('main').innerHTML = '<div class="panel empty-state"><h3>Still waiting for your data<\/h3><p>Open Executions in the Apps Script editor to see what went wrong, then reload this page.<\/p><p><button class="btn" onclick="shApi.showConnect()">Open setup<\/button><\/p><\/div>';
 }, 45000);
 /* ================= State & server bridge ================= */
 const S = { data: null, view: 'dashboard', subjectId: null, typeFilter: 'All', courses: null, files: {}, allFilter: { subject: '', type: '', status: 'open', q: '' } };
@@ -742,7 +742,7 @@ function loadYouTubeApi() {
     window.onYouTubeIframeAPIReady = resolve;
     const sc = document.createElement('script');
     sc.src = 'https://www.youtube.com/iframe_api';
-    sc.onerror = () => { P.api = null; reject(new Error('The YouTube player could not load. Check your internet connection.')); };
+    sc.onerror = () => { P.api = null; reject(new Error('The YouTube player could not load. Please try again in a moment.')); };
     document.head.appendChild(sc);
   });
   return P.api;

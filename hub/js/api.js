@@ -27,7 +27,7 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
     }).catch(function () {
-      throw Object.assign(new Error('Could not reach your Apps Script. Check your internet connection, and that the web app is deployed with access set to Anyone.'), { network: true });
+      throw Object.assign(new Error('That did not go through. Please try again in a moment.'), { network: true });
     }).then(function (res) { return res.text(); }).then(function (text) {
       try { return JSON.parse(text); } catch (e) {
         throw new Error('Apps Script answered with a web page instead of data. Deploy a new version with access set to Anyone, and use the URL that ends in /exec.');
@@ -98,7 +98,7 @@
         if (!data.ok) return fail(data.error || 'The script did not accept the key.');
         conn = { url: url, key: key }; save(conn);
         location.reload();
-      }).catch(function (err) { fail(err.message); });
+      }).catch(function (err) { fail(err.network ? 'No answer from that address. Check that the web app is deployed with access set to Anyone, then try again.' : err.message); });
     };
   }
 

@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Study Hub</title></head>
-<body style="font-family:sans-serif;padding:24px;line-height:1.6">
-<h2>Study Hub</h2><p>Opening Study Hub. If this stays, check your internet connection and reopen the app.</p>
-<script>location.replace('https://methasit-p.github.io/studying/hub/');</script>
+<body style="font-family:sans-serif;padding:24px;line-height:1.6;background:#F5F7FB">
+<!-- Shown instead of Android's own error page when the site does not load. Tries again every few seconds. -->
+<h2>Opening Study Hub&#x2026;</h2><p><button onclick="openHub()" style="font:inherit;padding:8px 16px">Try now</button></p>
+<script>
+function openHub() { location.replace('https://methasit-p.github.io/studying/hub/'); }
+setTimeout(openHub, 4000);
+</script>
 </body></html>
