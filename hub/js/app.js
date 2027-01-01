@@ -10,6 +10,7 @@ setTimeout(function () {
 }, 45000);
 /* ================= State & server bridge ================= */
 const S = { data: null, view: 'dashboard', subjectId: null, typeFilter: 'All', courses: null, files: {}, allFilter: { subject: '', type: '', status: 'open', q: '' } };
+window.S = S;   // a top-level const is not on window, and the loading checks here and in api.js look for window.S
 const TYPES = ['Homework', 'Project', 'Group Project'];
 const COLORS = ['#2B50D6', '#C8102E', '#0F8A5F', '#E07A00', '#7B3FD1', '#0B8FA8', '#C2185B', '#6B7A1F', '#5A4636', '#3E4A61'];
 
