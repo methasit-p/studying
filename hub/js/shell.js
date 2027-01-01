@@ -3,7 +3,7 @@
  * - bottom tab bar on phones (Today, Tasks, Subjects, More) and the matching 4 groups in the side binder
  * - Subjects and More pages
  * - the floating + button and its quick "add task" sheet
- * - install support (service worker) and the offline notice
+ * - install support (service worker)
  * Loaded after app.js, before app2.js. Uses the helpers from app.js (S, $, esc, I, act, go, taskDialog...).
  */
 window.__shShell = true;
@@ -162,12 +162,6 @@ document.addEventListener('click', e => {
     else toast(/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'In Safari, tap Share, then Add to Home Screen.' : 'Open your browser menu and choose Install app or Add to Home screen.');
   }
 });
-
-/* Offline notice */
-function showOffline() { document.body.classList.toggle('is-offline', !navigator.onLine); }
-window.addEventListener('online', () => { showOffline(); toast('Back online'); });
-window.addEventListener('offline', showOffline);
-showOffline();
 
 /* Service worker: lets the app be installed and open without internet. */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

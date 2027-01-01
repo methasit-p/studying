@@ -256,7 +256,7 @@ function loadPdfLib() {
   if (pdfLibPromise) return pdfLibPromise;
   pdfLibPromise = new Promise((resolve, reject) => {
     const tryAt = i => {
-      if (i >= PDFLIB_URLS.length) { pdfLibPromise = null; reject(new Error('The PDF engine could not load. Check your internet connection and try again.')); return; }
+      if (i >= PDFLIB_URLS.length) { pdfLibPromise = null; reject(new Error('The PDF engine could not load. Please try again in a moment.')); return; }
       const sc = document.createElement('script'); sc.src = PDFLIB_URLS[i];
       sc.onload = () => window.PDFLib ? resolve(window.PDFLib) : tryAt(i + 1);
       sc.onerror = () => tryAt(i + 1);
@@ -1067,15 +1067,45 @@ if ($('#menuBtn')) $('#menuBtn').onclick = () => $('#binder').classList.toggle('
 
 /* ================= Boot ================= */
 if (!shApi.configured()) shApi.showConnect();
-else call('getAppData')
-  .then(d => {
-    if (!d) throw new Error('The server sent back no data. Run setup in the Apps Script editor, then reload.');
+else loadData();
+
+function loadData() {
+  return call('getAppData')
+    .then(d => {
+      if (!d) throw new Error('The server sent back no data. Run setup in the Apps Script editor, then reload.');
+      S.data = d; S.retrying = false; render();
+      if (d.__offline) toast('Showing your data from ' + (d.__savedAt ? new Date(d.__savedAt).toLocaleString() : 'last time') + '.');
+    })
+    .catch(e => {
+      if (document.getElementById('connectForm')) return;   // a wrong key already opened the connect screen
+      if (e.network) {   // no answer and nothing saved yet: wait here, refreshQuietly() keeps trying
+        S.retrying = true;
+        $('#main').innerHTML = `<div class="panel empty-state"><h3>Opening Study Hub\u2026<\/h3><p>Your tasks will show here as soon as they are ready.<\/p><p><button class="btn primary" onclick="loadData()">Try now<\/button> <button class="btn" onclick="shApi.showConnect()">Open setup<\/button><\/p><\/div>`;
+        return;
+      }
+      S.retrying = false;
+      $('#main').innerHTML = `<div class="panel empty-state"><h3>Study Hub could not load<\/h3><p>${esc(cleanErr(e))}<\/p><p>Open the script editor, run the setup function once to grant access, then reload this page.<\/p><p><button class="btn" onclick="shApi.showConnect()">Open setup<\/button><\/p><\/div>`;
+    });
+}
+
+/* While the page shows saved data (or none yet), keep asking for the latest without any notice. */
+let refreshing = false;
+function refreshQuietly() {
+  if (refreshing || document.hidden || document.getElementById('connectForm')) return;
+  if (!S.data) { if (S.retrying) { refreshing = true; loadData().finally(() => { refreshing = false; }); } return; }
+  if (!S.data.__offline) return;
+  const from = S.data;
+  refreshing = true;
+  call('getAppData').then(d => {
+    // Skip if an action already brought newer data, or if redrawing would wipe something being typed.
+    const el = document.activeElement;
+    const typing = $('#dlg').open || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+    if (!d || d.__offline || S.data !== from || typing) return;
     S.data = d; render();
-    if (d.__offline) toast('You are offline. Showing what was saved ' + (d.__savedAt ? new Date(d.__savedAt).toLocaleString() : 'last time') + '. Changes need internet.');
-  })
-  .catch(e => {
-    if (document.getElementById('connectForm')) return;   // a wrong key already opened the connect screen
-    $('#main').innerHTML = `<div class="panel empty-state"><h3>Study Hub could not load<\/h3><p>${esc(cleanErr(e))}<\/p><p>Open the script editor, run the setup function once to grant access, then reload this page.<\/p><p><button class="btn" onclick="shApi.showConnect()">Check the connection<\/button><\/p><\/div>`;
-  });
+  }).catch(() => { }).finally(() => { refreshing = false; });
+}
+window.addEventListener('online', refreshQuietly);
+document.addEventListener('visibilitychange', refreshQuietly);
+setInterval(refreshQuietly, 20000);
 
 window.__shPart2 = true;

@@ -5,6 +5,7 @@
   "server": {
     "url": "https://methasit-p.github.io/studying/hub/",
     "androidScheme": "https",
+    "errorPath": "index.html",
     "allowNavigation": ["methasit-p.github.io", "script.google.com", "script.googleusercontent.com"]
   },
   "android": {
